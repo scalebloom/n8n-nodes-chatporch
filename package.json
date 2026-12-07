@@ -1,6 +1,6 @@
 {
 	"name": "n8n-nodes-chatporch",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "n8n nodes for Chatporch, the AI chat widget: get leads, read your account, and start workflows when a chatbot captures a lead",
 	"license": "MIT",
 	"homepage": "https://github.com/scalebloom/n8n-nodes-chatporch#readme",
