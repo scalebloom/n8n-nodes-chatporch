@@ -1,0 +1,19 @@
+{
+	"node": "n8n-nodes-chatporch.chatporchTrigger",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Sales", "Communication"],
+	"alias": ["chatbot", "chat widget", "lead", "AI chat"],
+	"resources": {
+		"credentialDocumentation": [
+			{
+				"url": "https://github.com/scalebloom/n8n-nodes-chatporch?tab=readme-ov-file#credentials"
+			}
+		],
+		"primaryDocumentation": [
+			{
+				"url": "https://github.com/scalebloom/n8n-nodes-chatporch?tab=readme-ov-file"
+			}
+		]
+	}
+}
