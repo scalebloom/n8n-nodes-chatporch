@@ -55,5 +55,8 @@
 	},
 	"bugs": {
 		"url": "https://github.com/scalebloom/n8n-nodes-chatporch/issues"
+	},
+	"publishConfig": {
+		"access": "public"
 	}
 }
