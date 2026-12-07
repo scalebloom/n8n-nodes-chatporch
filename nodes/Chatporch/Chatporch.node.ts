@@ -26,6 +26,8 @@ export class Chatporch implements INodeType {
 		],
 		requestDefaults: {
 			baseURL: 'https://app.chatporch.com/api/v1',
+			// Error responses go to throwOnApiError, which shows the API's own message.
+			ignoreHttpStatusErrors: true,
 			headers: {
 				Accept: 'application/json',
 			},

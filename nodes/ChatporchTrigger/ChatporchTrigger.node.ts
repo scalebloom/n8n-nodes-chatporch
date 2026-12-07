@@ -7,35 +7,16 @@ import type {
 	IWebhookFunctions,
 	IWebhookResponseData,
 } from 'n8n-workflow';
-import { NodeApiError, NodeConnectionTypes, requestPath } from 'n8n-workflow';
+import { NodeConnectionTypes, requestPath } from 'n8n-workflow';
 import { agentLocator } from '../Chatporch/shared/descriptions';
 import { getAgents } from '../Chatporch/shared/listSearch';
-import { chatporchApiRequest } from '../Chatporch/shared/transport';
+import { apiError, chatporchApiRequest, chatporchApiResponse } from '../Chatporch/shared/transport';
 
 // Standard Webhooks (https://www.standardwebhooks.com) allows 5 minutes of
 // clock skew; Chatporch re-signs each retry, so older timestamps are replays.
 const TIMESTAMP_TOLERANCE_S = 5 * 60;
 
 type Hook = { id: string; url: string; agentKey: string | null; status: string };
-
-type HttpError = {
-	httpCode?: string;
-	response?: { status?: number; data?: { code?: string } };
-	cause?: { response?: { status?: number; data?: { code?: string } } };
-};
-
-// httpRequestWithAuthentication errors carry the response in different places
-// depending on the n8n version, so check each.
-function errorStatus(error: unknown): number | undefined {
-	const e = error as HttpError;
-	const status = e?.response?.status ?? e?.cause?.response?.status ?? Number(e?.httpCode);
-	return Number.isFinite(status) ? status : undefined;
-}
-
-function errorCode(error: unknown): string | undefined {
-	const e = error as HttpError;
-	return e?.response?.data?.code ?? e?.cause?.response?.data?.code;
-}
 
 function selectedAgent(this: IHookFunctions): string | null {
 	const value = this.getNodeParameter('agentKey', '', { extractValue: true }) as string;
@@ -59,10 +40,7 @@ function verifySignature(
 
 	// The HMAC key is the base64-decoded part after `whsec_`, not the string itself.
 	const key = Buffer.from(secret.replace(/^whsec_/, ''), 'base64');
-	const expected = createHmac('sha256', key)
-		.update(`${id}.${timestamp}.`)
-		.update(rawBody)
-		.digest();
+	const expected = createHmac('sha256', key).update(`${id}.${timestamp}.`).update(rawBody).digest();
 	return signatures.split(' ').some((entry) => {
 		const [version, value] = entry.split(',');
 		if (version !== 'v1' || !value) return false;
@@ -139,7 +117,12 @@ export class ChatporchTrigger implements INodeType {
 				// Gone, disabled after repeated failures, or the URL or chatbot changed:
 				// drop it so create() subscribes afresh.
 				if (hook) {
-					await chatporchApiRequest.call(this, 'DELETE', requestPath`/hooks/${hook.id}`);
+					const res = await chatporchApiResponse.call(
+						this,
+						'DELETE',
+						requestPath`/hooks/${hook.id}`,
+					);
+					if (res.statusCode >= 400 && res.statusCode !== 404) throw apiError(this.getNode(), res);
 				}
 				delete staticData.hookId;
 				delete staticData.secret;
@@ -152,19 +135,16 @@ export class ChatporchTrigger implements INodeType {
 				const agentKey = selectedAgent.call(this);
 				if (agentKey) body.agentKey = agentKey;
 
-				let hook: IDataObject;
-				try {
-					hook = await chatporchApiRequest.call(this, 'POST', requestPath`/hooks`, body);
-				} catch (error) {
-					if (errorCode(error) === 'invalid_url') {
-						throw new NodeApiError(this.getNode(), error as never, {
-							message: `Chatporch can't send leads to ${url}`,
-							description:
-								'Chatporch only delivers to https URLs on a public hostname, not localhost or an IP address. Set n8n\'s WEBHOOK_URL environment variable to your public https address, or use a tunnel.',
-						});
-					}
-					throw new NodeApiError(this.getNode(), error as never);
+				const res = await chatporchApiResponse.call(this, 'POST', requestPath`/hooks`, body);
+				if (res.body.code === 'invalid_url') {
+					throw apiError(this.getNode(), res, {
+						message: `Chatporch can't send leads to ${url}`,
+						description:
+							"Chatporch only delivers to https URLs on a public hostname, not localhost or an IP address. Set n8n's WEBHOOK_URL environment variable to your public https address, or use a tunnel.",
+					});
 				}
+				if (res.statusCode >= 400) throw apiError(this.getNode(), res);
+				const hook = res.body;
 				const staticData = this.getWorkflowStaticData('node');
 				staticData.hookId = hook.id;
 				staticData.secret = hook.secret;
@@ -174,17 +154,13 @@ export class ChatporchTrigger implements INodeType {
 			async delete(this: IHookFunctions): Promise<boolean> {
 				const staticData = this.getWorkflowStaticData('node');
 				if (staticData.hookId) {
-					try {
-						await chatporchApiRequest.call(
-							this,
-							'DELETE',
-							requestPath`/hooks/${staticData.hookId as string}`,
-						);
-					} catch (error) {
-						// Already gone (404) is the state we want; anything else is a real failure.
-						if (errorStatus(error) !== 404) throw new NodeApiError(this.getNode(), error as never);
-						this.logger.debug('Chatporch hook was already deleted', { hookId: staticData.hookId });
-					}
+					const res = await chatporchApiResponse.call(
+						this,
+						'DELETE',
+						requestPath`/hooks/${staticData.hookId as string}`,
+					);
+					// Already gone (404) is the state we want.
+					if (res.statusCode >= 400 && res.statusCode !== 404) throw apiError(this.getNode(), res);
 				}
 				delete staticData.hookId;
 				delete staticData.secret;

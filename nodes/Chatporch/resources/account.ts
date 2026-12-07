@@ -1,4 +1,5 @@
 import type { INodeProperties } from 'n8n-workflow';
+import { throwOnApiError } from '../shared/transport';
 
 export const accountOperations: INodeProperties[] = [
 	{
@@ -15,6 +16,7 @@ export const accountOperations: INodeProperties[] = [
 				action: 'Get account',
 				routing: {
 					request: { method: 'GET', url: '/me' },
+					output: { postReceive: [throwOnApiError] },
 				},
 			},
 		],

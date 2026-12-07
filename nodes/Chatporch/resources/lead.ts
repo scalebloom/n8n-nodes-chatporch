@@ -5,6 +5,7 @@ import type {
 	INodeProperties,
 } from 'n8n-workflow';
 import { agentLocator } from '../shared/descriptions';
+import { throwOnApiError } from '../shared/transport';
 
 const showForGetMany = { resource: ['lead'], operation: ['getAll'] };
 
@@ -71,6 +72,7 @@ export const leadOperations: INodeProperties[] = [
 					request: { method: 'GET', url: '/leads' },
 					output: {
 						postReceive: [
+							throwOnApiError,
 							{ type: 'rootProperty', properties: { property: 'items' } },
 							formatLeads,
 						],
