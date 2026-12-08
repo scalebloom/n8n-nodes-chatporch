@@ -142,7 +142,7 @@ export class ChatporchTrigger implements INodeType {
 					throw apiError(this.getNode(), res, {
 						message: `Chatporch can't send leads to ${url}`,
 						description:
-							"Chatporch only delivers to https URLs on a public hostname, not localhost or an IP address. Set n8n's WEBHOOK_URL environment variable to your public https address, or use a tunnel.",
+							'Chatporch only delivers to https URLs on a public hostname, not localhost or an IP address. Setup: https://github.com/scalebloom/n8n-nodes-chatporch#trigger',
 					});
 				}
 				if (res.statusCode >= 400) throw apiError(this.getNode(), res);
