@@ -38,7 +38,7 @@ Lead `id`s are stable, so you can dedupe on them.
 
 ## Trigger
 
-**Chatporch Trigger** subscribes to the `lead.created` event when you activate the workflow (or listen for a test event) and unsubscribes when you deactivate it. Pick a **Chatbot** to get only its leads, or leave it empty for all of them. Each execution outputs one lead with the same fields as Get Many's **Raw** output.
+**Chatporch Trigger** subscribes to the `lead.created` event when you activate the workflow (or listen for a test event) and unsubscribes when you deactivate it. To get only one chatbot's leads, add **Options > Chatbot**; without it you get leads from all of them. Each execution outputs one lead with the same fields as Get Many's **Raw** output.
 
 - Every delivery is signed ([Standard Webhooks](https://www.standardwebhooks.com)). The trigger checks the signature and rejects anything else with `401`.
 - Delivery is at least once. If a workflow must not run twice for the same lead, dedupe on `id`.

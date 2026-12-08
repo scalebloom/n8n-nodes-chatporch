@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from 'crypto';
 import type {
 	IDataObject,
 	IHookFunctions,
+	INodeParameterResourceLocator,
 	INodeType,
 	INodeTypeDescription,
 	IWebhookFunctions,
@@ -19,7 +20,8 @@ const TIMESTAMP_TOLERANCE_S = 5 * 60;
 type Hook = { id: string; url: string; agentKey: string | null; status: string };
 
 function selectedAgent(this: IHookFunctions): string | null {
-	const value = this.getNodeParameter('agentKey', '', { extractValue: true }) as string;
+	const raw = this.getNodeParameter('options.agentKey', '') as string | INodeParameterResourceLocator;
+	const value = typeof raw === 'string' ? raw : String(raw?.value ?? '');
 	return value.trim().toLowerCase() || null;
 }
 
@@ -79,13 +81,13 @@ export class ChatporchTrigger implements INodeType {
 		],
 		properties: [
 			{
-				displayName:
-					'Chatporch only sends leads to public https URLs. On a self-hosted n8n, set the WEBHOOK_URL environment variable to your public https address.',
-				name: 'notice',
-				type: 'notice',
-				default: '',
+				displayName: 'Options',
+				name: 'options',
+				type: 'collection',
+				placeholder: 'Add Option',
+				default: {},
+				options: [agentLocator],
 			},
-			agentLocator,
 		],
 	};
 

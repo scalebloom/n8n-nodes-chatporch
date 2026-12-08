@@ -7,7 +7,7 @@ export const agentLocator: INodeProperties = {
 	name: 'agentKey',
 	type: 'resourceLocator',
 	default: { mode: 'list', value: '' },
-	description: 'Only leads from this chatbot. Leave empty for all chatbots in the account.',
+	description: 'Only leads from this chatbot. Without it, leads come from every chatbot in the account.',
 	modes: [
 		{
 			displayName: 'From List',
